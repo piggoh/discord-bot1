@@ -44,6 +44,7 @@ class DiscordMonitor:
         self.processed_messages: Set[str] = set()
         self.state_file = '6thsense_state.json'
         self.messages_log_file = '6thsense_messages.json'
+        self.storage_file = 'storage_6thsense.json'
         
         if not self.email or not self.password:
             raise ValueError("Please set DISCORD_EMAIL and DISCORD_PASSWORD in your .env file")
@@ -53,7 +54,7 @@ class DiscordMonitor:
         playwright = await async_playwright().start()
         
         self.browser = await playwright.chromium.launch(
-            headless=True,  # Set to True for headless mode
+            headless=False,  # Set to False for visible mode as per example
             args=[
                 '--no-sandbox',
                 '--disable-blink-features=AutomationControlled',
@@ -70,7 +71,8 @@ class DiscordMonitor:
             user_agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             no_viewport=True,
             locale='en-US',
-            timezone_id='America/New_York'
+            timezone_id='America/New_York',
+            storage_state=self.storage_file if (os.path.exists(self.storage_file) and os.path.getsize(self.storage_file) > 0) else None
         )
         
         self.page = await context.new_page()
@@ -772,6 +774,8 @@ class DiscordMonitor:
 
     async def close_browser(self):
         """Close the browser"""
+        if self.page and self.page.context:
+            await self.page.context.storage_state(path=self.storage_file)
         if self.browser:
             await self.browser.close()
 
