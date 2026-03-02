@@ -12,3 +12,4 @@ venv/
 # environment variables
 .env
 .env
+.venv/
